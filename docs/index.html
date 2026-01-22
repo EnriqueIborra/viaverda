@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enquesta Airtable</title>
+<style>
+    body { font-family: Arial; background: #f0f4f8; padding: 20px; max-width: 600px; margin: auto; }
+    h1 { text-align: center; color: #333; margin-bottom: 30px; }
+    .afirmacio { background: #fff; padding: 20px; margin: 15px 0; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .afirmacio:hover { transform: translateY(-3px); }
+    .estrella { font-size: 35px; color: #ccc; cursor: pointer; transition: color 0.3s, transform 0.2s; margin-right: 5px; display: inline-block; }
+    .estrella.hover, .estrella.selected { color: #ffcc00; transform: scale(1.3); }
+    button { display: block; margin: 25px auto; padding: 12px 30px; border: none; border-radius: 8px; background-color: #0077cc; color: #fff; font-size: 18px; cursor: pointer; transition: background-color 0.3s; }
+    button:hover { background-color: #005fa3; }
+    #resultat { text-align: center; margin-top: 25px; font-weight: bold; font-size: 22px; transition: color 0.5s; }
+    body {
+    font-family: Arial;
+    background: #f0f4f8;
+    padding: 20px;
+    max-width: 600px;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* Imatge de fons amb transparència */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url("vellallatina.jpg"); /* ← posa ací el teu JPG */
+    background-size: cover;
+    background-position: center;
+    opacity: 0.5; /* 50% transparència */
+    z-index: -1;
+}
+
+</style>
+</head>
+<body>
+
+
+<h1>Centre d'interpretació Barraques dels pescadors de Silla i accés per Via Verda</h1>
+<h2>Valora les qüestions</h2>
+<div class="afirmacio" data-index="1">
+    <p>1. Creus que és important recuperar la nostra història rural? </p>
+    <span class="estrella" data-value="1">&#9733;</span>
+    <span class="estrella" data-value="2">&#9733;</span>
+    <span class="estrella" data-value="3">&#9733;</span>
+    <span class="estrella" data-value="4">&#9733;</span>
+    <span class="estrella" data-value="5">&#9733;</span>
+</div>
+
+<div class="afirmacio" data-index="2">
+    <p>2. T’agradaria que es creara un espai on ensenyar, mantindre i recordar la història dels nostres avantpassats com a llauradors i pescadors? </p>
+    <span class="estrella" data-value="1">&#9733;</span>
+    <span class="estrella" data-value="2">&#9733;</span>
+    <span class="estrella" data-value="3">&#9733;</span>
+    <span class="estrella" data-value="4">&#9733;</span>
+    <span class="estrella" data-value="5">&#9733;</span>
+</div>
+
+<div class="afirmacio" data-index="3">
+    <p>3. T’agradaria que es connectara amb una via verda per fomentar l’esport i gaudir de la nostra natura? </p>
+    <span class="estrella" data-value="1">&#9733;</span>
+    <span class="estrella" data-value="2">&#9733;</span>
+    <span class="estrella" data-value="3">&#9733;</span>
+    <span class="estrella" data-value="4">&#9733;</span>
+    <span class="estrella" data-value="5">&#9733;</span>
+</div>
+
+<div class="afirmacio" data-index="4">
+    <p>4. Si es feren activitats interessants, xarrades, un espai cultural, ens visitaries? </p>
+    <span class="estrella" data-value="1">&#9733;</span>
+    <span class="estrella" data-value="2">&#9733;</span>
+    <span class="estrella" data-value="3">&#9733;</span>
+    <span class="estrella" data-value="4">&#9733;</span>
+    <span class="estrella" data-value="5">&#9733;</span>
+</div>
+
+<div id="botoenviar"><button onclick="enviarValoracio()">Enviar Valoració</button></div>
+<div id="resultat"></div>
+<div id="reset-container" style="text-align:center; margin-top:20px; display:none;">
+    <button id="reset-btn">Neteja la valoració</button>
+</div>
+
+
+<script>
+
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbw72Gqc0oJlaqkM4cNevSiAgdlG5na2cMsDDYn0FwZNY7gNhQMfw3Pt8_e9V2SzeQu9Bg/exec";
+
+
+// === Gestió d’estrelles ===
+const afirmacions = document.querySelectorAll('.afirmacio');
+
+afirmacions.forEach(afirmacio => {
+    const estrelles = afirmacio.querySelectorAll('.estrella');
+    estrelles.forEach(estrella => {
+        estrella.addEventListener('mouseover', () => marcarEstrelles(afirmacio, parseInt(estrella.dataset.value), 'hover'));
+        estrella.addEventListener('mouseout', () => marcarEstrelles(afirmacio, getValorSeleccionat(afirmacio), 'hover'));
+        estrella.addEventListener('click', () => {
+            setValorSeleccionat(afirmacio, parseInt(estrella.dataset.value));
+            marcarEstrelles(afirmacio, parseInt(estrella.dataset.value), 'selected');
+        });
+    });
+});
+
+function marcarEstrelles(afirmacio, valor, classe) {
+    const estrelles = afirmacio.querySelectorAll('.estrella');
+    estrelles.forEach(e => {
+        e.classList.remove(classe);
+        if (parseInt(e.dataset.value) <= valor) e.classList.add(classe);
+    });
+}
+
+function setValorSeleccionat(afirmacio, valor) { afirmacio.dataset.valor = valor; }
+function getValorSeleccionat(afirmacio) { return parseInt(afirmacio.dataset.valor) || 0; }
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+    afirmacions.forEach(afirmacio => {
+        // 1️⃣ posar valor a 0
+        setValorSeleccionat(afirmacio, 0);
+        // 2️⃣ treure classes 'selected' i 'hover' de totes les estrelles
+        const estrelles = afirmacio.querySelectorAll('.estrella');
+        estrelles.forEach(e => {
+            e.classList.remove('selected');
+            e.classList.remove('hover');
+        });
+    });
+
+    // Netejar text de resultat
+    document.getElementById('resultat').innerText = '';
+
+    // Amagar botó reset
+    document.getElementById('reset-container').style.display = 'none';
+    // Mostra boto enviar
+    document.getElementById('botoenviar').style.display = 'block';
+});
+
+
+// === Enviar dades a Airtable ===
+function enviarValoracio() {
+    let total = 0;
+    let n = afirmacions.length;
+    let params = [];
+
+    for (let i = 0; i < n; i++) {
+        let valor = getValorSeleccionat(afirmacions[i]);
+        if (!valor) {
+            alert('Si us plau, valora totes les afirmacions!');
+            return;
+        }
+        params.push(`response${i+1}=${valor}`);
+        total += valor;
+    }
+
+    const url = SHEET_URL + '?' + params.join('&');
+
+    // GET fetch
+    fetch(url)
+        .then(res => res.json())
+        .then(res => {
+            console.log('Resposta Script:', res);
+            if (res.status === "ok") {
+                let mitjana = (total / n).toFixed(2);
+                document.getElementById('resultat').innerText = 'Valoració enviada correctament! ';
+                document.getElementById('resultat').style.color = calcularColor(mitjana);
+                    // Mostrar botó reset
+                document.getElementById('reset-container').style.display = 'block';
+                //  amagar boto enviar
+                document.getElementById('botoenviar').style.display = 'none';
+
+            } else {
+                alert('Error enviant les dades: ' + res.message);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error enviant les dades');
+        });
+}
+
+
+// Funció per calcular color segons mitjana
+function calcularColor(valor) {
+    valor = parseFloat(valor);
+    let r = Math.round(255 - (valor - 1) * 63.75);
+    let g = Math.round((valor - 1) * 63.75 + 100);
+    return `rgb(${r},${g},50)`;
+}
+
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
